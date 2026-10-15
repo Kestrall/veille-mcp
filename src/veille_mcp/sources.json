@@ -1,0 +1,18 @@
+[
+  {"name": "Hugging Face", "url": "https://huggingface.co/blog/feed.xml", "category": "ia"},
+  {"name": "OpenAI", "url": "https://openai.com/news/rss.xml", "category": "ia"},
+  {"name": "Google AI", "url": "https://blog.google/technology/ai/rss/", "category": "ia"},
+  {"name": "Simon Willison", "url": "https://simonwillison.net/atom/everything/", "category": "ia"},
+  {"name": "The Decoder", "url": "https://the-decoder.com/feed/", "category": "ia"},
+  {"name": "MIT Technology Review AI", "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed", "category": "ia"},
+  {"name": "Hacker News (LLM)", "url": "https://hnrss.org/newest?q=LLM&points=100", "category": "ia"},
+  {"name": "ActuIA", "url": "https://www.actuia.com/feed/", "category": "ia"},
+  {"name": "Le Monde Informatique IA", "url": "https://www.lemondeinformatique.fr/flux-rss/thematique/intelligence-artificielle/rss.xml", "category": "ia"},
+  {"name": "InfoQ AI, ML & Data", "url": "https://feed.infoq.com/ai-ml-data-eng/", "category": "data"},
+  {"name": "Databricks", "url": "https://www.databricks.com/feed", "category": "data"},
+  {"name": "OVHcloud", "url": "https://blog.ovhcloud.com/feed/", "category": "cloud"},
+  {"name": "Scaleway", "url": "https://www.scaleway.com/en/blog/rss.xml", "category": "cloud"},
+  {"name": "AWS Machine Learning", "url": "https://aws.amazon.com/blogs/machine-learning/feed/", "category": "cloud"},
+  {"name": "Google Cloud", "url": "https://cloudblog.withgoogle.com/rss/", "category": "cloud"},
+  {"name": "Azure", "url": "https://azure.microsoft.com/en-us/blog/feed/", "category": "cloud"}
+]

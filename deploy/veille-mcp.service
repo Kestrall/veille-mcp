@@ -1,0 +1,18 @@
+[Unit]
+Description=veille-mcp, serveur MCP de veille Data, IA et cloud
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=veille
+EnvironmentFile=/etc/veille-mcp.env
+ExecStart=/opt/veille-mcp/.venv/bin/veille-mcp --transport streamable-http
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

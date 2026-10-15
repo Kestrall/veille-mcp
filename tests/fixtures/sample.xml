@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Sample</title>
+<item><title>Mistral publie un nouveau modèle open weights</title><link>https://example.com/mistral</link>
+<pubDate>Wed, 14 Oct 2026 08:00:00 GMT</pubDate><description>&lt;p&gt;Un LLM &lt;b&gt;européen&lt;/b&gt; de 24B paramètres.&lt;/p&gt;</description></item>
+<item><title>OVHcloud lance AI Endpoints en GA</title><link>https://example.com/ovh</link>
+<pubDate>Thu, 15 Oct 2026 06:30:00 GMT</pubDate><description>Inférence serverless de modèles open source.</description></item>
+<item><title>Vieil article sur Kubernetes</title><link>https://example.com/old</link>
+<pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate><description>Rien de neuf.</description></item>
+<item><title></title><link>https://example.com/no-title</link></item>
+</channel></rss>
