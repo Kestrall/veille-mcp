@@ -12,15 +12,22 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel
 
-from .feeds import Article, FeedStore, filter_articles, load_sources, search_articles
+from .edition import Veille
+from .edition import from_env as veille_from_env
+from .feeds import Article, FeedStore, Source, filter_articles, load_sources, search_articles
 from .llm import Ollama, build_prompt
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
 INSTRUCTIONS = (
-    "Veille technologique Data, IA et cloud à partir de flux RSS choisis. "
+    "Veille technologique (IA, techno, RGPD, AI Act, data, cloud) à partir de flux RSS choisis. "
     "Utilise latest_news pour l'actualité récente, search_news pour un sujet précis, "
     "et digest pour obtenir une synthèse rédigée par un LLM local. "
     "Cite toujours les liens des articles dans tes réponses."
+)
+EDITION_INSTRUCTIONS = (
+    " Des éditions quotidiennes déjà triées, résumées en français et classées par thème (IA, techno, RGPD, "
+    "AI Act…) sont disponibles : veille_du_jour pour la dernière, recherche_veille pour chercher dans les "
+    "éditions passées."
 )
 
 
@@ -43,6 +50,30 @@ class ArticleOut(BaseModel):
         return cls(**article.__dict__)
 
 
+class VeilleItem(BaseModel):
+    titre: str
+    resume: str
+    pourquoi: str
+    theme: str
+    importance: int
+    source: str
+    url: str
+    published: str | None
+    edition: str | None = None
+
+
+class EditionOut(BaseModel):
+    id: str
+    synthese: list[str]
+    articles: list[VeilleItem]
+
+
+class ThemeOut(BaseModel):
+    id: str
+    nom: str
+    description: str
+
+
 class NewsResult(BaseModel):
     count: int
     articles: list[ArticleOut]
@@ -53,12 +84,17 @@ def _cap(limit: int, maximum: int = 100) -> int:
     return max(1, min(limit, maximum))
 
 
-def create_server(store: FeedStore, llm: Ollama | None = None) -> MCPServer:
-    mcp = MCPServer("veille-mcp", instructions=INSTRUCTIONS, version="0.1.0")
+def _item(row: dict) -> VeilleItem:
+    return VeilleItem(**{k: row.get(k) for k in VeilleItem.model_fields})
+
+
+def create_server(store: FeedStore, llm: Ollama | None = None, veille: Veille | None = None) -> MCPServer:
+    instructions = INSTRUCTIONS + (EDITION_INSTRUCTIONS if veille else "")
+    mcp = MCPServer("veille-mcp", instructions=instructions, version="0.2.0")
 
     @mcp.tool(annotations=READ_ONLY)
     def list_sources(category: str | None = None) -> list[SourceOut]:
-        """Liste les flux suivis. category : ia, data ou cloud."""
+        """Liste les flux suivis. category : identifiant de thème (ia, techno, rgpd, aiact, data, cloud…)."""
         return [
             SourceOut(name=s.name, category=s.category, url=s.url)
             for s in store.sources
@@ -75,11 +111,10 @@ def create_server(store: FeedStore, llm: Ollama | None = None) -> MCPServer:
     ) -> NewsResult:
         """Articles publiés ces dernières heures, du plus récent au plus ancien.
 
-        category : ia, data ou cloud. source : nom (ou partie du nom) d'un flux, ex. "OVHcloud".
+        category : identifiant de thème (ia, techno, rgpd, aiact, data, cloud…).
+        source : nom (ou partie du nom) d'un flux, ex. "OVHcloud".
         """
-        articles = filter_articles(
-            await store.articles(refresh), hours=hours, category=category, source=source
-        )
+        articles = filter_articles(await store.articles(refresh), hours=hours, category=category, source=source)
         return NewsResult(
             count=len(articles),
             articles=[ArticleOut.of(a) for a in articles[: _cap(limit)]],
@@ -87,9 +122,7 @@ def create_server(store: FeedStore, llm: Ollama | None = None) -> MCPServer:
         )
 
     @mcp.tool(annotations=READ_ONLY)
-    async def search_news(
-        query: str, hours: int = 168, category: str | None = None, limit: int = 15
-    ) -> NewsResult:
+    async def search_news(query: str, hours: int = 168, category: str | None = None, limit: int = 15) -> NewsResult:
         """Recherche par mots-clés dans les titres et résumés (fenêtre par défaut : 7 jours)."""
         recent = filter_articles(await store.articles(), hours=hours, category=category)
         found = search_articles(recent, query)
@@ -134,7 +167,44 @@ def create_server(store: FeedStore, llm: Ollama | None = None) -> MCPServer:
             "positionnement Data et IA, et points d'attention pour OVHcloud. Cite les liens."
         )
 
+    if veille:
+        _add_edition_tools(mcp, veille)
     return mcp
+
+
+def _add_edition_tools(mcp: MCPServer, veille: Veille) -> None:
+    from .web import add_routes
+
+    @mcp.tool(annotations=READ_ONLY)
+    def themes() -> list[ThemeOut]:
+        """Thèmes suivis par la veille (identifiants utilisables dans les autres outils)."""
+        return [
+            ThemeOut(id=t["id"], nom=t["nom"], description=t["description"]) for t in veille.config.load()["themes"]
+        ]
+
+    @mcp.tool(annotations=READ_ONLY)
+    def veille_du_jour(edition: str | None = None, theme: str | None = None, importance_min: int = 1) -> EditionOut:
+        """Dernière édition de la veille (ou celle dont on donne l'id) : synthèse et articles résumés en français.
+
+        theme : identifiant d'un thème (voir l'outil themes), ex. "rgpd" ou "aiact".
+        importance_min : de 1 (tout) à 5 (seulement l'essentiel).
+        """
+        ed = veille.store.edition(edition)
+        if not ed:
+            return EditionOut(id="", synthese=["Aucune édition pour l'instant."], articles=[])
+        rows = [
+            r
+            for r in ed["articles"]
+            if (not theme or r["theme"] == theme.lower()) and r["importance"] >= importance_min
+        ]
+        return EditionOut(id=ed["id"], synthese=ed["synthese"], articles=[_item(r) for r in rows])
+
+    @mcp.tool(annotations=READ_ONLY)
+    def recherche_veille(query: str, jours: int = 30, theme: str | None = None, limit: int = 20) -> list[VeilleItem]:
+        """Recherche par mots-clés dans les éditions passées (titres et résumés en français)."""
+        return [_item(r) for r in veille.store.search(query, jours, theme and theme.lower(), _cap(limit))]
+
+    add_routes(mcp, veille)
 
 
 def main() -> None:
@@ -144,12 +214,21 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=int(os.getenv("VEILLE_PORT", "8000")))
     args = parser.parse_args()
 
-    store = FeedStore(
-        load_sources(os.getenv("VEILLE_SOURCES")), ttl=float(os.getenv("VEILLE_CACHE_TTL", "900"))
-    )
+    store = FeedStore(load_sources(os.getenv("VEILLE_SOURCES")), ttl=float(os.getenv("VEILLE_CACHE_TTL", "900")))
     ollama_url = os.getenv("OLLAMA_URL")
     llm = Ollama(ollama_url, os.getenv("OLLAMA_MODEL", "qwen3:8b")) if ollama_url else None
-    server = create_server(store, llm)
+    # Éditions, tableau de bord et planification : activés quand un dossier de données est configuré
+    veille = veille_from_env() if os.getenv("VEILLE_DATA") and args.transport != "stdio" else None
+    if veille:
+
+        def use_sources(cfg: dict) -> None:
+            store.sources = [Source(**s) for s in cfg["sources"]]
+            store._fetched_at = 0.0  # force la relecture avec les nouveaux flux
+
+        use_sources(veille.config.load())
+        veille.on_config_change = use_sources
+        veille.start_scheduler()
+    server = create_server(store, llm, veille)
 
     if args.transport == "stdio":
         server.run()
