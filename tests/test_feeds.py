@@ -56,7 +56,7 @@ def test_search_ranks_title_matches_first():
 def test_default_sources_are_valid():
     sources = load_sources()
     assert len(sources) >= 10
-    assert {s.category for s in sources} == {"ia", "data", "cloud"}
+    assert {s.category for s in sources} == {"ia", "data", "cloud", "techno", "rgpd", "aiact"}
     assert all(s.url.startswith("https://") for s in sources)
 
 

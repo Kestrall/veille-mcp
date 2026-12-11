@@ -39,7 +39,8 @@ class Ollama:
         self.model = model
         self.timeout = timeout
 
-    async def generate(self, prompt: str) -> str:
+    async def generate(self, prompt: str, fmt: dict | None = None) -> str:
+        """fmt : schéma JSON facultatif, Ollama contraint alors la réponse à ce format."""
         payload = {
             "model": self.model,
             "prompt": prompt,
@@ -47,6 +48,8 @@ class Ollama:
             "think": False,
             "options": {"temperature": 0.3},
         }
+        if fmt:
+            payload["format"] = fmt
         async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as client:
             response = await client.post(f"{self.base_url}/api/generate", json=payload)
             response.raise_for_status()

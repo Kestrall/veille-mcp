@@ -1,5 +1,5 @@
 [Unit]
-Description=veille-mcp, serveur MCP de veille Data, IA et cloud
+Description=veille-mcp, serveur MCP et tableau de bord de veille (IA, techno, RGPD, AI Act)
 After=network-online.target
 Wants=network-online.target
 
@@ -12,6 +12,8 @@ RestartSec=5
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
+# Éditions, réglages et base SQLite : /var/lib/veille-mcp (seul dossier inscriptible)
+StateDirectory=veille-mcp
 PrivateTmp=true
 
 [Install]
