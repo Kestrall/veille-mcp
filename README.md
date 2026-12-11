@@ -61,6 +61,20 @@ tar --exclude=.venv --exclude=.git -czf - . | ssh root@<ct> 'mkdir -p /opt/veill
 
 `deploy/install.sh` creates a dedicated system user, a virtualenv and a hardened systemd unit (`ProtectSystem=strict`, `NoNewPrivileges`). Settings live in `/etc/veille-mcp.env`.
 
+## Daily editions and dashboard
+
+With `VEILLE_DATA` set (HTTP transport only), the same process also:
+
+- builds an **edition** at the scheduled times: new articles since the previous edition, ranked by theme keywords,
+  then sorted, summarised in French, classified (IA, techno, RGPD, AI Act, data, cloud…) and scored 1–5 by an LLM:
+  Claude through a locked-down service (`CLAUDE_VEILLE_URL`), with Ollama as fallback;
+- serves a **tile dashboard** on `/` with theme filters, the day's key points and a settings dialog
+  (schedule, engine, themes and keywords, feeds, Telegram), stored in `$VEILLE_DATA/config.json`;
+- sends a **Telegram** message when an edition is ready (`TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`);
+- adds the MCP tools `veille_du_jour`, `recherche_veille` and `themes`.
+
+`deploy/deploy.sh` deploys to the lab container and wires the tokens without printing them.
+
 ## Develop
 
 ```sh

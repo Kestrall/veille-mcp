@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veille</title>
+<style>
+:root{--bg:#f4f2ec;--card:#fff;--ink:#1a1f2b;--mute:#596170;--line:#e2dfd6;--acc:#1f5f8b;--soft:#e8f0f7;--warn:#a84e17;--r:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b1f27;--ink:#eceef2;--mute:#a3aab6;--line:#2b303a;--acc:#86bdf0;--soft:#1f2a38;--warn:#f2a675}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--acc)}
+.wrap{max-width:1360px;margin:auto;padding:0 32px}
+header{padding:34px 0 10px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+h1{margin:0;font-size:36px;line-height:1.15}
+.sub{color:var(--mute);font-size:17px;margin-top:4px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+button{cursor:pointer;font-weight:600}
+button.primary{background:var(--acc);color:var(--card);border-color:var(--acc)}
+button:disabled{opacity:.5;cursor:default}
+.status{font-size:15px;color:var(--mute)}
+.status.err{color:var(--warn)}
+.recap{background:var(--soft);border:1px solid var(--line);border-radius:var(--r);padding:20px 26px;margin:18px 0}
+.recap h2{margin:0 0 8px;font-size:22px}
+.recap ul{margin:0;padding-left:22px}.recap li{margin:6px 0}
+.filters{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);padding:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}
+.chip{border-radius:999px;padding:6px 16px;font-size:16px;border:2px solid var(--line);background:var(--card)}
+.chip.on{border-color:var(--c,var(--acc));background:color-mix(in srgb,var(--c,var(--acc)) 14%,var(--card))}
+.chip b{font-weight:700;margin-left:6px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:18px;margin:20px 0 60px}
+.tile{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:var(--r);padding:18px 22px;display:flex;flex-direction:column;gap:8px}
+.tile .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tag{font-size:14px;font-weight:700;padding:2px 12px;border-radius:999px;background:color-mix(in srgb,var(--c) 15%,var(--card));color:var(--c)}
+.imp{letter-spacing:2px;color:var(--c);font-size:15px}
+.tile h3{margin:0;font-size:21px;line-height:1.3}
+.tile h3 a{color:inherit;text-decoration:none}.tile h3 a:hover{text-decoration:underline}
+.tile p{margin:0}
+.why{font-size:16px;background:var(--soft);border-radius:10px;padding:8px 12px}
+.why b{color:var(--acc)}
+.meta{margin-top:auto;font-size:14px;color:var(--mute)}
+.empty{color:var(--mute);font-size:19px;padding:40px 0}
+dialog{width:min(1100px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--ink);padding:0}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.dlg{padding:24px 28px}
+.dlg h2{margin:0 0 14px}
+.dlg h3{margin:22px 0 8px;font-size:19px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row label{display:flex;gap:8px;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:16px}
+td{padding:4px}
+td input,td select{width:100%;padding:6px 10px}
+td input[type=color]{padding:2px;height:38px;width:56px}
+.foot{position:sticky;bottom:0;background:var(--bg);padding:14px 28px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;align-items:center}
+@media (max-width:700px){.wrap{padding:0 16px}h1{font-size:28px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1 id="titre">Veille</h1><div class="sub" id="sub"></div></div>
+  <div class="bar">
+    <select id="edition" aria-label="Édition"></select>
+    <button class="primary" id="run">Lancer une veille</button>
+    <button id="openCfg">Réglages</button>
+  </div>
+</header>
+<div class="status" id="status"></div>
+<div class="recap" id="recap" hidden><h2>À retenir</h2><ul id="synth"></ul></div>
+<div class="filters" id="filters"></div>
+<div class="grid" id="grid"></div>
+</div>
+
+<dialog id="cfg"><form method="dialog" id="cfgForm">
+<div class="dlg">
+  <h2>Réglages</h2>
+  <div class="row"><label>Titre <input id="c_titre" size="40"></label></div>
+  <h3>Planification</h3>
+  <div class="row"><label>Heures (séparées par des virgules) <input id="c_heures" placeholder="07:30, 18:00"></label></div>
+  <div class="row" id="c_jours"></div>
+  <h3>Analyse</h3>
+  <div class="row">
+    <label>Moteur <select id="c_moteur"><option value="auto">Claude, puis Ollama en secours</option><option value="claude">Claude seulement</option><option value="ollama">Ollama seulement (local)</option></select></label>
+    <label>Importance minimale <select id="c_imp"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+  </div>
+  <div class="row">
+    <label>Articles analysés au maximum <input id="c_max" type="number" min="5" max="120" style="width:90px"></label>
+    <label>Par source <input id="c_par" type="number" min="1" max="30" style="width:80px"></label>
+    <label>Fenêtre max. (heures) <input id="c_fen" type="number" min="6" max="336" style="width:90px"></label>
+  </div>
+  <h3>Notification Telegram</h3>
+  <div class="row">
+    <label><input type="checkbox" id="c_tg"> Prévenir sur Telegram quand une édition est prête</label>
+    <label><input type="checkbox" id="c_tgv"> même si elle est vide</label>
+  </div>
+  <div class="row"><label>Lien envoyé <input id="c_url" size="36"></label><span class="status" id="tgState"></span></div>
+  <h3>Thèmes</h3>
+  <table><thead><tr><td>Id</td><td>Nom</td><td>Couleur</td><td>Description (aide le LLM à classer)</td><td>Mots-clés (virgules)</td><td></td></tr></thead><tbody id="c_themes"></tbody></table>
+  <button type="button" id="addTheme">+ Thème</button>
+  <h3>Sources (flux RSS ou Atom)</h3>
+  <table><thead><tr><td style="width:150px">Thème</td><td style="width:240px">Nom</td><td>Adresse du flux</td><td></td></tr></thead><tbody id="c_sources"></tbody></table>
+  <button type="button" id="addSource">+ Source</button>
+</div>
+<div class="foot"><span class="status" id="cfgMsg"></span><button value="cancel" formnovalidate>Fermer</button><button type="button" class="primary" id="save">Enregistrer</button></div>
+</form></dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "dataset") Object.assign(e.dataset, v);
+    else if (k.includes("-")) e.setAttribute(k, v);
+    else e[k] = v;
+  }
+  e.append(...kids);
+  return e;
+};
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "#";
+const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+let cfg = null, ed = null, filtre = { theme: null, imp: 1 };
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok && r.status !== 409) throw new Error(j.erreur || r.statusText);
+  return j;
+}
+const fmt = iso => new Date(iso).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const theme = id => cfg.themes.find(t => t.id === id) || { id, nom: id, couleur: "#5a6b80" };
+
+async function loadEditions(select) {
+  const list = await api("/api/editions");
+  $("edition").replaceChildren(...list.map(e => el("option", { value: e.id, textContent: `${fmt(e.id)} · ${e.nb} info${e.nb > 1 ? "s" : ""}` })));
+  if (select) $("edition").value = select;
+  if (list.length) await loadEdition($("edition").value); else { ed = null; render(); }
+}
+async function loadEdition(id) {
+  ed = await api("/api/edition?id=" + encodeURIComponent(id));
+  render();
+}
+
+function render() {
+  $("titre").textContent = cfg.titre;
+  document.title = cfg.titre;
+  const arts = ed ? ed.articles : [];
+  $("sub").textContent = ed ? `Édition du ${fmt(ed.id)} · ${arts.length} infos retenues sur ${ed.candidats} articles analysés · ${ed.moteur}` : "Aucune édition pour l'instant : lance une veille.";
+  $("recap").hidden = !(ed && ed.synthese.length);
+  $("synth").replaceChildren(...(ed ? ed.synthese : []).map(s => el("li", { textContent: s })));
+  const counts = {};
+  arts.forEach(a => counts[a.theme] = (counts[a.theme] || 0) + 1);
+  const chip = (label, id, n, c) => {
+    const b = el("button", { className: "chip" + (filtre.theme === id ? " on" : "") }, label, el("b", { textContent: n }));
+    if (c) b.style.setProperty("--c", c);
+    b.onclick = () => { filtre.theme = id; render(); };
+    return b;
+  };
+  const imp = el("select", { "aria-label": "Importance minimale" }, ...[1, 2, 3, 4, 5].map(i => el("option", { value: i, textContent: i === 1 ? "Toutes importances" : `Importance ${i}+` })));
+  imp.value = filtre.imp;
+  imp.onchange = () => { filtre.imp = +imp.value; render(); };
+  $("filters").replaceChildren(chip("Tout", null, arts.length),
+    ...Object.keys(counts).sort((a, b) => counts[b] - counts[a]).map(id => chip(theme(id).nom, id, counts[id], theme(id).couleur)), imp);
+  const shown = arts.filter(a => (!filtre.theme || a.theme === filtre.theme) && a.importance >= filtre.imp);
+  $("grid").replaceChildren(...(shown.length ? shown.map(tile) : [el("div", { className: "empty", textContent: ed ? "Rien avec ces filtres." : "" })]));
+}
+
+function tile(a) {
+  const t = theme(a.theme);
+  const card = el("article", { className: "tile" },
+    el("div", { className: "top" }, el("span", { className: "tag", textContent: t.nom }),
+      el("span", { className: "imp", title: `Importance ${a.importance}/5`, textContent: "●".repeat(a.importance) + "○".repeat(5 - a.importance) })),
+    el("h3", {}, el("a", { href: safeUrl(a.url), target: "_blank", rel: "noopener", textContent: a.titre })),
+    el("p", { textContent: a.resume }));
+  if (a.pourquoi) card.append(el("div", { className: "why" }, el("b", { textContent: "Pourquoi c'est important : " }), a.pourquoi));
+  card.append(el("div", { className: "meta", textContent: `${a.source}${a.published ? " · " + new Date(a.published).toLocaleDateString("fr-FR") : ""}${a.titre_original && a.titre_original !== a.titre ? " · " + a.titre_original : ""}` }));
+  card.style.setProperty("--c", t.couleur);
+  return card;
+}
+
+let wasRunning = false;
+async function poll() {
+  try {
+    const s = await api("/api/etat");
+    $("run").disabled = s.en_cours;
+    const st = $("status");
+    st.className = "status" + (s.erreur ? " err" : "");
+    st.textContent = s.en_cours ? `Veille en cours : ${s.etape}…` : s.erreur ? `Dernier passage : ${s.erreur}` : "";
+    $("tgState").textContent = s.telegram ? "Bot Telegram configuré." : "Aucun bot Telegram configuré sur le serveur.";
+    if (wasRunning && !s.en_cours) await loadEditions();
+    wasRunning = s.en_cours;
+  } catch (e) { $("status").textContent = "Serveur injoignable."; }
+  setTimeout(poll, wasRunning ? 3000 : 20000);
+}
+$("run").onclick = async () => { await api("/api/run", { method: "POST" }); wasRunning = true; poll(); };
+$("edition").onchange = () => loadEdition($("edition").value);
+
+// ---- réglages
+function themeRow(t = { id: "", nom: "", couleur: "#5a6b80", description: "", mots_cles: [] }) {
+  const del = el("button", { type: "button", textContent: "×", title: "Supprimer" });
+  const tr = el("tr", {}, ...[["id", t.id], ["nom", t.nom]].map(([k, v]) => el("td", {}, el("input", { value: v, dataset: { k } }))),
+    el("td", {}, el("input", { type: "color", value: t.couleur, dataset: { k: "couleur" } })),
+    el("td", {}, el("input", { value: t.description, dataset: { k: "description" } })),
+    el("td", {}, el("input", { value: t.mots_cles.join(", "), dataset: { k: "mots_cles" } })), el("td", {}, del));
+  del.onclick = () => tr.remove();
+  return tr;
+}
+function sourceRow(s = { category: "ia", name: "", url: "" }) {
+  const sel = el("select", { dataset: { k: "category" } }, ...cfg.themes.map(t => el("option", { value: t.id, textContent: t.nom })));
+  sel.value = s.category;
+  const del = el("button", { type: "button", textContent: "×", title: "Supprimer" });
+  const tr = el("tr", {}, el("td", {}, sel), el("td", {}, el("input", { value: s.name, dataset: { k: "name" } })),
+    el("td", {}, el("input", { value: s.url, type: "url", dataset: { k: "url" } })), el("td", {}, del));
+  del.onclick = () => tr.remove();
+  return tr;
+}
+const rows = id => [...$(id).children].map(tr => Object.fromEntries([...tr.querySelectorAll("[data-k]")].map(i => [i.dataset.k, i.value.trim()])));
+function openCfg() {
+  $("c_titre").value = cfg.titre;
+  $("c_heures").value = cfg.planning.heures.join(", ");
+  $("c_jours").replaceChildren(...JOURS.map((j, i) => el("label", {}, el("input", { type: "checkbox", value: i, checked: cfg.planning.jours.includes(i) }), j)));
+  $("c_moteur").value = cfg.moteur; $("c_imp").value = cfg.importance_min;
+  $("c_max").value = cfg.max_articles; $("c_par").value = cfg.par_source; $("c_fen").value = cfg.fenetre_max_heures;
+  $("c_tg").checked = cfg.telegram.actif; $("c_tgv").checked = cfg.telegram.notifier_si_vide; $("c_url").value = cfg.url_dashboard;
+  $("c_themes").replaceChildren(...cfg.themes.map(themeRow));
+  $("c_sources").replaceChildren(...cfg.sources.map(sourceRow));
+  $("cfgMsg").textContent = "";
+  $("cfg").showModal();
+}
+$("openCfg").onclick = openCfg;
+$("addTheme").onclick = () => $("c_themes").append(themeRow());
+$("addSource").onclick = () => $("c_sources").append(sourceRow());
+$("save").onclick = async () => {
+  const body = {
+    titre: $("c_titre").value,
+    planning: { heures: $("c_heures").value.split(",").map(s => s.trim()).filter(Boolean), jours: [...$("c_jours").querySelectorAll("input:checked")].map(i => +i.value) },
+    moteur: $("c_moteur").value, importance_min: +$("c_imp").value,
+    max_articles: +$("c_max").value, par_source: +$("c_par").value, fenetre_max_heures: +$("c_fen").value,
+    telegram: { actif: $("c_tg").checked, notifier_si_vide: $("c_tgv").checked }, url_dashboard: $("c_url").value,
+    themes: rows("c_themes").map(t => ({ ...t, mots_cles: t.mots_cles.split(",").map(s => s.trim()).filter(Boolean) })),
+    sources: rows("c_sources").filter(s => s.url),
+  };
+  try {
+    cfg = await api("/api/config", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    $("cfgMsg").textContent = "Enregistré.";
+    render();
+    setTimeout(() => $("cfg").close(), 600);
+  } catch (e) { $("cfgMsg").textContent = "Erreur : " + e.message; }
+};
+
+(async () => { cfg = await api("/api/config"); await loadEditions(); poll(); })();
+</script>
+</body>
+</html>

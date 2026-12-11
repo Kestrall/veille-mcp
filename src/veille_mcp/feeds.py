@@ -165,9 +165,7 @@ class FeedStore:
             headers={"User-Agent": USER_AGENT},
             transport=self.transport,
         ) as client:
-            results = await asyncio.gather(
-                *(fetch_source(client, s) for s in self.sources), return_exceptions=True
-            )
+            results = await asyncio.gather(*(fetch_source(client, s) for s in self.sources), return_exceptions=True)
         articles: list[Article] = []
         errors: dict[str, str] = {}
         for source, result in zip(self.sources, results, strict=True):
