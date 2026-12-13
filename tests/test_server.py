@@ -11,12 +11,8 @@ from veille_mcp.server import create_server
 
 NOW = datetime.now(UTC)
 ARTICLES = [
-    Article(
-        "OVHcloud", "cloud", "OVHcloud lance AI Endpoints", "https://e.com/1", NOW - timedelta(hours=2), "LLM"
-    ),
-    Article(
-        "Hugging Face", "ia", "Nouveau modèle open source", "https://e.com/2", NOW - timedelta(hours=5), ""
-    ),
+    Article("OVHcloud", "cloud", "OVHcloud lance AI Endpoints", "https://e.com/1", NOW - timedelta(hours=2), "LLM"),
+    Article("Hugging Face", "ia", "Nouveau modèle open source", "https://e.com/2", NOW - timedelta(hours=5), ""),
     Article("AWS", "cloud", "Bedrock change ses prix", "https://e.com/3", NOW - timedelta(days=3), ""),
 ]
 
